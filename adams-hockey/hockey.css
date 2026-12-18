@@ -1,0 +1,836 @@
+/* ==========================================================================
+   Adam's Hockey — page styles ("LED arena"). Palette and fonts come from ../style.css.
+   Every class here is prefixed hk- so nothing collides with the home page.
+
+   Performance rule for this file: anything that moves animates only transform or
+   opacity (so it runs on the compositor and never blocks the game loop), and there
+   are no backdrop filters or blurs.
+   ========================================================================== */
+
+body.hk {
+    --hk-blue: #4f86ff;
+    --hk-blue-text: #9ebcff;
+    --hk-red: #ff3f6c;
+    --hk-red-text: #ff8aa6;
+    --hk-green: #6dff5c;
+    --hk-yellow: #ffd23f;
+
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #04050c;       /* the page gradient from ../style.css is replaced by .hk-bg */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;   /* no double-tap zoom; the rink and controls opt out of panning entirely */
+}
+
+/* :where() keeps this reset at zero specificity so every button class below can override it */
+:where(body.hk button) {
+    font: inherit;
+    color: inherit;
+}
+
+.hk-noscript {
+    margin: auto;
+    color: var(--color-text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   Backdrop: a slowly turning aurora in the three logo colours
+   -------------------------------------------------------------------------- */
+
+.hk-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 0%, #131839 0%, #070914 58%, #04050c 100%);
+}
+
+.hk-bg i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150vmax;
+    height: 150vmax;
+    margin: -75vmax 0 0 -75vmax;
+    background: conic-gradient(from 0deg,
+        rgba(255, 63, 108, 0) 0deg, rgba(255, 63, 108, 0.24) 45deg, rgba(255, 63, 108, 0) 95deg,
+        rgba(109, 255, 92, 0) 135deg, rgba(109, 255, 92, 0.14) 180deg, rgba(109, 255, 92, 0) 225deg,
+        rgba(79, 134, 255, 0) 250deg, rgba(79, 134, 255, 0.3) 305deg, rgba(79, 134, 255, 0) 355deg);
+    animation: hk-spin 46s linear infinite;
+    will-change: transform;
+}
+
+@keyframes hk-spin {
+    to { transform: rotate(360deg); }
+}
+
+.hk-hud,
+.hk-stage {
+    position: relative;
+    z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Scoreboard strip
+   -------------------------------------------------------------------------- */
+
+.hk-hud {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: 8px 12px;
+}
+
+/* very narrow phones: the score colours already say who is who */
+@media (max-width: 400px) {
+    .hk-team { display: none; }
+}
+
+/* narrow phones: shrink the scoreboard so the buttons never get pushed off-screen */
+@media (max-width: 480px) {
+    .hk-hud { grid-template-columns: auto 1fr auto; gap: 6px; padding: 6px 8px; }
+    .hk-score { justify-self: center; gap: 6px; padding: 3px 14px; }
+    .hk-team { font-size: 0.68rem; letter-spacing: 0.08em; }
+    .hk-num { font-size: 1.5rem; }
+    .hk-clock { min-width: 2.7em; font-size: 0.95rem; }
+    .hk-icon { width: 38px; height: 38px; }
+    .hk-back { padding: 4px 10px; font-size: 1.7rem; line-height: 1; }
+    .hk-back span { display: none; }
+}
+
+.hk-back {
+    justify-self: start;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.hk-back:hover,
+.hk-back:focus-visible {
+    color: var(--color-text);
+    background: var(--color-surface-hover);
+    outline: none;
+}
+
+/* the board: a slanted slab that glows blue on the home side and red on the away side */
+.hk-score {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 20px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.1;
+    transition: opacity var(--transition);
+}
+
+.hk-score::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(-10deg);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(79, 134, 255, 0.4), rgba(9, 11, 26, 0.92) 30%, rgba(9, 11, 26, 0.92) 70%, rgba(255, 63, 108, 0.4));
+    box-shadow: 0 0 26px -6px rgba(79, 134, 255, 0.5), 0 0 26px -6px rgba(255, 63, 108, 0.45);
+}
+
+.hk-team {
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+}
+
+.hk-team--home { color: var(--hk-blue-text); }
+.hk-team--away { color: var(--hk-red-text); }
+
+.hk-num {
+    min-width: 1.1ch;
+    font-size: 1.9rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+#hk-score-home { color: var(--hk-blue-text); text-shadow: 0 0 14px rgba(79, 134, 255, 0.95), 0 0 2px rgba(255, 255, 255, 0.8); }
+#hk-score-away { color: var(--hk-red-text); text-shadow: 0 0 14px rgba(255, 63, 108, 0.95), 0 0 2px rgba(255, 255, 255, 0.8); }
+
+/* a goal makes its number slam in */
+.hk-num.is-pop { animation: hk-scorepop 560ms cubic-bezier(0.2, 1.7, 0.4, 1); }
+
+@keyframes hk-scorepop {
+    0% { transform: scale(2.3); filter: brightness(2.4); }
+    100% { transform: scale(1); filter: none; }
+}
+
+.hk-clock {
+    min-width: 3.4em;
+    font-size: 1.05rem;
+    text-align: center;
+    color: #cfd5ea;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
+
+.hk-clock.is-low { color: var(--hk-yellow); text-shadow: 0 0 12px rgba(255, 210, 63, 0.9); animation: hk-throb 0.5s ease-in-out infinite alternate; }
+.hk-clock.is-ot { color: var(--hk-green); text-shadow: 0 0 12px rgba(109, 255, 92, 0.9); }
+
+@keyframes hk-throb {
+    from { transform: scale(1); }
+    to { transform: scale(1.14); }
+}
+
+.hk-hud__btns {
+    justify-self: end;
+    display: flex;
+    gap: 6px;
+    transition: opacity var(--transition);
+}
+
+.hk-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--transition), color var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+
+.hk-icon:hover,
+.hk-icon:focus-visible {
+    background: rgba(79, 134, 255, 0.18);
+    border-color: rgba(79, 134, 255, 0.7);
+    box-shadow: 0 0 16px -2px rgba(79, 134, 255, 0.7);
+    color: #fff;
+    outline: none;
+}
+
+.hk-icon .hk-ico-off { display: none; }
+.hk-icon[aria-pressed="true"] .hk-ico-off { display: inline; }
+.hk-icon[aria-pressed="true"] .hk-ico-on { display: none; }
+
+/* the scoreboard and buttons only make sense once a game is on */
+body[data-screen="menu"] .hk-score,
+body[data-screen="menu"] .hk-hud__btns #hk-pause {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Stage: the rink canvas, the message banner, touch controls, overlays
+   -------------------------------------------------------------------------- */
+
+.hk-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.hk-field {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+#hk-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+/* LED-screen finish over the rink: darker corners and very faint scanlines (one static layer) */
+.hk-field::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 90% 90% at 50% 50%, transparent 58%, rgba(2, 3, 10, 0.5) 100%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px);
+}
+
+/* broadcast-style banner: GOAL!, the countdown, FINAL... */
+.hk-msg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 6;
+    --hk-glow: rgba(79, 134, 255, 1);
+    --hk-band: rgba(79, 134, 255, 0.42);
+}
+
+.hk-msg.is-home { --hk-glow: rgba(79, 134, 255, 1); --hk-band: rgba(79, 134, 255, 0.46); }
+.hk-msg.is-away { --hk-glow: rgba(255, 63, 108, 1); --hk-band: rgba(255, 63, 108, 0.46); }
+.hk-msg.is-neutral { --hk-glow: rgba(109, 255, 92, 0.95); --hk-band: rgba(109, 255, 92, 0.2); }
+
+/* the colour band behind the text */
+.hk-band {
+    display: none;
+    position: absolute;
+    left: -8%;
+    right: -8%;
+    top: 50%;
+    height: clamp(96px, 30%, 210px);
+    background: linear-gradient(90deg, transparent, var(--hk-band) 16%, var(--hk-band) 84%, transparent);
+    transform: translateY(-50%) skewY(-4deg);
+}
+
+.hk-msg.is-on .hk-band {
+    display: block;
+    animation: hk-band 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes hk-band {
+    from { transform: translateY(-50%) skewY(-4deg) scaleX(0); opacity: 0; }
+    to { transform: translateY(-50%) skewY(-4deg) scaleX(1); opacity: 1; }
+}
+
+.hk-msg span {
+    display: none;
+    position: relative;
+    padding: 0 12px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(2.6rem, 12vw, 6rem);
+    line-height: 1.04;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 26px var(--hk-glow), 0 0 60px var(--hk-glow), 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* two offset copies of the text give the RGB colour-split / glitch look */
+.hk-msg span::before,
+.hk-msg span::after {
+    content: attr(data-t);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    padding: inherit;
+    text-align: center;
+    text-shadow: none;
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
+
+.hk-msg span::before { color: #ff2d6f; transform: translateX(-0.04em); }
+.hk-msg span::after { color: #25e1ff; transform: translateX(0.04em); }
+
+.hk-msg.is-on span {
+    display: block;
+    animation: hk-slam 520ms cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+
+.hk-msg.is-on span::before { animation: hk-glitch-a 640ms steps(1, end) both; }
+.hk-msg.is-on span::after { animation: hk-glitch-b 640ms steps(1, end) both; }
+
+@keyframes hk-slam {
+    0% { opacity: 0; transform: skewX(-8deg) scale(2.8); }
+    55% { opacity: 1; transform: skewX(-8deg) scale(0.94); }
+    100% { opacity: 1; transform: skewX(-8deg) scale(1); }
+}
+
+@keyframes hk-glitch-a {
+    0% { transform: translate(-0.16em, 0.03em); }
+    18% { transform: translate(0.1em, -0.03em); }
+    36% { transform: translate(-0.2em, 0); }
+    54% { transform: translate(-0.08em, 0.02em); }
+    72%, 100% { transform: translate(-0.04em, 0); }
+}
+
+@keyframes hk-glitch-b {
+    0% { transform: translate(0.16em, -0.03em); }
+    18% { transform: translate(-0.1em, 0.03em); }
+    36% { transform: translate(0.2em, 0); }
+    54% { transform: translate(0.08em, -0.02em); }
+    72%, 100% { transform: translate(0.04em, 0); }
+}
+
+.hk-msg small {
+    display: block;
+    margin-top: 6px;
+    font-size: clamp(0.9rem, 3.4vw, 1.3rem);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #e6ebff;
+    text-shadow: 0 0 12px var(--hk-glow);
+}
+
+/* --------------------------------------------------------------------------
+   Overlays and panels
+   -------------------------------------------------------------------------- */
+
+.hk-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    padding: 16px;
+    overflow-y: auto;
+    background: radial-gradient(90% 80% at 50% 45%, rgba(5, 6, 18, 0.52), rgba(3, 4, 12, 0.86));
+    touch-action: pan-y;
+}
+
+.hk-overlay.is-open {
+    display: flex;
+}
+
+/* a panel has a turning rainbow edge: a big conic gradient rotates behind a slightly smaller solid card */
+.hk-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(420px, 100%);
+    margin: auto;
+    padding: 20px 22px 16px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 0 70px -14px rgba(79, 134, 255, 0.55), 0 0 90px -30px rgba(255, 63, 108, 0.5);
+}
+
+.hk-panel::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    top: 50%;
+    width: 250%;
+    aspect-ratio: 1;
+    margin-left: -125%;
+    translate: 0 -50%;
+    background: conic-gradient(from 0deg, #ff3f6c, #6dff5c, #4f86ff, #ff3f6c);
+    animation: hk-spin-p 7s linear infinite;
+}
+
+.hk-panel::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 2px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #171c3d, #0a0d1f);
+}
+
+@keyframes hk-spin-p {
+    to { transform: rotate(360deg); }
+}
+
+.hk-panel--small {
+    width: min(320px, 100%);
+}
+
+.hk-kicker {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #aab4d8;
+}
+
+.hk-title,
+.hk-h2 {
+    margin: 0 0 var(--space-md);
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.05;
+}
+
+/* the title: every letter is extruded and glowing in a logo colour, and the whole word does the wave */
+.hk-title {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 0.28em;
+    font-size: clamp(1.9rem, 8.6vw, 2.75rem);
+    padding-bottom: 0.12em;
+}
+
+.hk-word {
+    display: inline-flex;
+    transform: skewX(-6deg);
+}
+
+.hk-title i {
+    display: inline-block;
+    font-style: normal;
+    animation: hk-bob 1.4s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.09s);
+    text-shadow:
+        0.01em 0.01em 0 var(--shade), 0.02em 0.02em 0 var(--shade), 0.03em 0.03em 0 var(--shade),
+        0.04em 0.04em 0 var(--shade), 0.05em 0.05em 0 var(--shade), 0.06em 0.06em 0 var(--shade),
+        0.07em 0.07em 0 var(--shade), 0.08em 0.08em 0 var(--shade), 0.09em 0.09em 0 var(--shade),
+        0.10em 0.10em 0 var(--shade), 0.11em 0.11em 0 #000, 0.12em 0.12em 0 #000,
+        0 0 0.3em var(--glow), 0 0 0.9em var(--glow-wide);
+}
+
+.hk-title i.c0 { color: var(--ahg-red); --shade: #7a1626; --glow: rgba(255, 63, 108, 0.6); --glow-wide: rgba(255, 63, 108, 0.32); }
+.hk-title i.c1 { color: var(--hk-green); --shade: #1f6b1c; --glow: rgba(109, 255, 92, 0.55); --glow-wide: rgba(109, 255, 92, 0.3); }
+.hk-title i.c2 { color: var(--hk-blue); --shade: #1e2a80; --glow: rgba(79, 134, 255, 0.65); --glow-wide: rgba(79, 134, 255, 0.36); }
+
+@keyframes hk-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.1em); }
+}
+
+.hk-h2 {
+    font-size: 2rem;
+}
+
+.hk-field-group {
+    margin-bottom: var(--space-md);
+}
+
+.hk-label {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #8f9ac4;
+}
+
+.hk-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-sm);
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.hk-seg button {
+    min-height: 40px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-display);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+}
+
+.hk-seg button:hover {
+    color: var(--color-text);
+}
+
+.hk-seg button[aria-pressed="true"] {
+    background: linear-gradient(135deg, #6a8dff, var(--hk-blue));
+    color: #fff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+    box-shadow: 0 0 16px -2px rgba(79, 134, 255, 0.9);
+}
+
+.hk-seg button:focus-visible,
+.hk-button:focus-visible {
+    outline: 2px solid var(--hk-green);
+    outline-offset: 2px;
+}
+
+.hk-button {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--tap-target);
+    margin-top: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background-color var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+
+@media (hover: hover) {
+    .hk-button:hover {
+        background: rgba(79, 134, 255, 0.16);
+        border-color: rgba(79, 134, 255, 0.8);
+        box-shadow: 0 0 22px -4px rgba(79, 134, 255, 0.8);
+        transform: translateY(-1px);
+    }
+}
+
+.hk-button:active {
+    transform: scale(0.98);
+}
+
+/* the main button: bright gradient, glow, and a light that sweeps across it */
+.hk-button--primary {
+    min-height: 54px;
+    border-color: transparent;
+    background: linear-gradient(135deg, #ff3f6c, #7c5cff 55%, #4f86ff);
+    color: #fff;
+    font-size: 1.25rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+    box-shadow: 0 10px 34px -10px rgba(124, 92, 255, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+}
+
+.hk-button--primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    transform: translateX(-130%) skewX(-18deg);
+    animation: hk-shine 2.8s ease-in-out infinite;
+}
+
+@keyframes hk-shine {
+    0%, 55% { transform: translateX(-130%) skewX(-18deg); }
+    100% { transform: translateX(330%) skewX(-18deg); }
+}
+
+@media (hover: hover) {
+    .hk-button--primary:hover {
+        background: linear-gradient(135deg, #ff5a82, #8f72ff 55%, #6a9aff);
+        box-shadow: 0 12px 40px -8px rgba(124, 92, 255, 1), 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+    }
+}
+
+.hk-record {
+    min-height: 1.2em;
+    margin: var(--space-sm) 0 0;
+    font-size: 0.85rem;
+    color: #8f9ac4;
+}
+
+.hk-help {
+    display: grid;
+    gap: 4px;
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.85rem;
+    color: #9ea8c8;
+}
+
+.hk-help em {
+    font-style: normal;
+    color: var(--color-text);
+}
+
+.hk-help--touch { display: none; }
+body.hk-touch .hk-help--keys { display: none; }
+body.hk-touch .hk-help--touch { display: grid; }
+
+kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    margin: 0 1px;
+    padding: 1px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-text);
+    font: 600 0.78rem var(--font-display);
+    text-align: center;
+}
+
+.hk-final {
+    margin: -8px 0 var(--space-md);
+    font-family: var(--font-display);
+    font-size: 2.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 24px rgba(160, 130, 255, 0.8);
+}
+
+.hk-stats {
+    width: 100%;
+    margin-bottom: var(--space-sm);
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.hk-stats td {
+    padding: 6px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hk-stats td:first-child { text-align: left; width: 33%; font-weight: 600; }
+.hk-stats td:last-child { text-align: right; width: 33%; font-weight: 600; }
+.hk-stats td:nth-child(2) { text-align: center; color: #8f9ac4; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.hk-stats .is-home { color: var(--hk-blue-text); text-shadow: 0 0 10px rgba(79, 134, 255, 0.8); }
+.hk-stats .is-away { color: var(--hk-red-text); text-shadow: 0 0 10px rgba(255, 63, 108, 0.8); }
+
+/* --------------------------------------------------------------------------
+   Touch controls
+   -------------------------------------------------------------------------- */
+
+.hk-controls {
+    display: none;
+    position: relative;
+    flex: none;
+    height: 204px;
+    touch-action: none;
+}
+
+body.hk-touch .hk-controls {
+    display: block;
+}
+
+/* landscape phones: float the controls over the rink instead of squeezing it */
+@media (orientation: landscape) {
+    body.hk-touch .hk-controls {
+        position: absolute;
+        inset: 0;
+        height: auto;
+        z-index: 8;
+        pointer-events: none;
+    }
+}
+
+body[data-screen="menu"] .hk-controls {
+    visibility: hidden;
+}
+
+.hk-pad {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 48%;
+    touch-action: none;
+    pointer-events: auto;
+}
+
+.hk-stick {
+    position: absolute;
+    left: 76px;
+    top: 50%;
+    width: 128px;
+    height: 128px;
+    margin: -64px 0 0 -64px;
+    border: 2px solid rgba(79, 134, 255, 0.65);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79, 134, 255, 0.04) 40%, rgba(79, 134, 255, 0.16));
+    box-shadow: 0 0 22px -4px rgba(79, 134, 255, 0.7), inset 0 0 22px -8px rgba(79, 134, 255, 0.8);
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+.hk-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #a9c2ff, #4f86ff 60%, #2a4dc4);
+    box-shadow: 0 0 20px 2px rgba(79, 134, 255, 0.85);
+}
+
+.hk-btns {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 52%;
+    pointer-events: none;
+}
+
+.hk-act {
+    --c: #b4cdff;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 2px solid var(--c);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.16), rgba(8, 10, 26, 0.82) 68%);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px var(--c);
+    box-shadow: 0 0 16px -2px var(--c), inset 0 0 14px -6px var(--c);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: pointer;
+    transition: transform 80ms ease, background-color 80ms ease, box-shadow 80ms ease;
+}
+
+.hk-act.is-down {
+    transform: scale(0.91);
+    background: radial-gradient(circle, var(--c) -30%, rgba(8, 10, 26, 0.8) 88%);
+    box-shadow: 0 0 30px 3px var(--c), inset 0 0 20px var(--c);
+}
+
+.hk-act--shoot  { --c: #ffd23f; right: 16px;  bottom: 24px;  width: 94px; height: 94px; font-size: 1rem; }
+.hk-act--pass   { --c: #6dff5c; right: 124px; bottom: 16px;  width: 66px; height: 66px; font-size: 0.78rem; letter-spacing: 0.04em; }
+.hk-act--check  { --c: #ff3f6c; right: 16px;  bottom: 128px; width: 66px; height: 66px; font-size: 0.78rem; letter-spacing: 0.04em; }
+.hk-act--switch { --c: #b4cdff; right: 116px; bottom: 104px; width: 52px; height: 52px; font-size: 0.62rem; letter-spacing: 0.02em; }
+
+/* landscape phones: the controls float over the rink, so keep them in the corners
+   (the nets sit at mid-height on each side and must stay visible) */
+@media (orientation: landscape) {
+    .hk-act--shoot  { right: 14px;  bottom: 14px; }
+    .hk-act--pass   { right: 118px; bottom: 14px; }
+    .hk-act--check  { right: 14px;  bottom: 118px; }
+    .hk-act--switch { right: 26px;  bottom: 192px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hk-bg i,
+    .hk-panel::before,
+    .hk-title i,
+    .hk-button--primary::after,
+    .hk-clock.is-low { animation: none; }
+}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-US">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0d14">
+  <!-- unlisted page: reachable by URL only, kept out of search engines -->
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Adam's Hockey</title>
+  <link rel="icon" href="../assets/logo/favicon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="hockey.css">
+</head>
+
+<body class="hk" data-screen="menu">
+  <div class="hk-bg" aria-hidden="true"><i></i></div>
+  <header class="hk-hud">
+    <a class="hk-back" href="../" aria-label="Back to Ad Hoc Gaming">&lsaquo;<span> AHG</span></a>
+
+    <div class="hk-score" aria-live="off">
+      <span class="hk-team hk-team--home">AHG</span>
+      <span class="hk-num" id="hk-score-home">0</span>
+      <span class="hk-clock" id="hk-clock">2:00</span>
+      <span class="hk-num" id="hk-score-away">0</span>
+      <span class="hk-team hk-team--away">CPU</span>
+    </div>
+
+    <div class="hk-hud__btns">
+      <button class="hk-icon" id="hk-mute" type="button" aria-label="Mute sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="hk-ico-on" d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" fill="currentColor"/><path class="hk-ico-off" d="M3 9v6h4l5 4V5L7 9H3zm12.6 2.2 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4z" fill="currentColor"/></svg>
+      </button>
+      <button class="hk-icon" id="hk-pause" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="hk-stage" id="hk-stage">
+    <div class="hk-field" id="hk-field">
+      <canvas id="hk-canvas" aria-label="Hockey rink"></canvas>
+      <div class="hk-msg" id="hk-msg" aria-live="polite"><i class="hk-band"></i><span></span></div>
+    </div>
+
+    <!-- on-screen controls: shown on touch devices only -->
+    <div class="hk-controls" id="hk-controls">
+      <div class="hk-pad" id="hk-pad">
+        <div class="hk-stick" id="hk-stick"><div class="hk-knob" id="hk-knob"></div></div>
+      </div>
+      <div class="hk-btns">
+        <button class="hk-act hk-act--shoot" id="hk-b-shoot" type="button">Shoot</button>
+        <button class="hk-act hk-act--pass" id="hk-b-pass" type="button">Pass</button>
+        <button class="hk-act hk-act--check" id="hk-b-check" type="button">Check</button>
+        <button class="hk-act hk-act--switch" id="hk-b-switch" type="button">Switch</button>
+      </div>
+    </div>
+
+    <!-- main menu -->
+    <section class="hk-overlay is-open" id="hk-menu" aria-labelledby="hk-menu-title">
+      <div class="hk-panel">
+        <p class="hk-kicker">3-on-3 arcade hockey</p>
+        <h1 class="hk-title" id="hk-menu-title" aria-label="Adam's Hockey"><span class="hk-word" aria-hidden="true"><i class="c0" style="--i:0">A</i><i class="c1" style="--i:1">d</i><i class="c2" style="--i:2">a</i><i class="c0" style="--i:3">m</i><i class="c1" style="--i:4">'</i><i class="c2" style="--i:5">s</i></span><span class="hk-word" aria-hidden="true"><i class="c0" style="--i:6">H</i><i class="c1" style="--i:7">o</i><i class="c2" style="--i:8">c</i><i class="c0" style="--i:9">k</i><i class="c1" style="--i:10">e</i><i class="c2" style="--i:11">y</i></span></h1>
+
+        <div class="hk-field-group">
+          <span class="hk-label" id="hk-diff-label">CPU level</span>
+          <div class="hk-seg" role="group" aria-labelledby="hk-diff-label" data-opt="diff">
+            <button type="button" data-v="easy">Rookie</button>
+            <button type="button" data-v="normal">Pro</button>
+            <button type="button" data-v="hard">All-Star</button>
+          </div>
+        </div>
+
+        <div class="hk-field-group">
+          <span class="hk-label" id="hk-len-label">Game length</span>
+          <div class="hk-seg" role="group" aria-labelledby="hk-len-label" data-opt="len">
+            <button type="button" data-v="60">1:00</button>
+            <button type="button" data-v="120">2:00</button>
+            <button type="button" data-v="180">3:00</button>
+          </div>
+        </div>
+
+        <button class="hk-button hk-button--primary" id="hk-play" type="button">Play</button>
+        <p class="hk-record" id="hk-record"></p>
+
+        <div class="hk-help hk-help--keys">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows <em>skate</em></span>
+          <span><kbd>Space</kbd> <em>shoot</em> (hold to charge)</span>
+          <span><kbd>E</kbd> <em>pass</em></span>
+          <span><kbd>Shift</kbd> <em>body check</em></span>
+          <span><kbd>Q</kbd> <em>switch skater</em></span>
+          <span><kbd>P</kbd> <em>pause</em> &middot; <kbd>M</kbd> <em>mute</em></span>
+        </div>
+        <div class="hk-help hk-help--touch">
+          <span>Left thumb: <em>skate</em></span>
+          <span>Hold <b>Shoot</b> to charge, let go to fire</span>
+          <span><b>Pass</b> to your teammate &middot; <b>Check</b> to hit</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- pause -->
+    <section class="hk-overlay" id="hk-paused" aria-labelledby="hk-paused-title">
+      <div class="hk-panel hk-panel--small">
+        <h2 class="hk-h2" id="hk-paused-title">Paused</h2>
+        <button class="hk-button hk-button--primary" id="hk-resume" type="button">Resume</button>
+        <button class="hk-button" id="hk-restart" type="button">Restart</button>
+        <button class="hk-button" id="hk-quit" type="button">Quit to menu</button>
+      </div>
+    </section>
+
+    <!-- full time -->
+    <section class="hk-overlay" id="hk-end" aria-labelledby="hk-end-title">
+      <div class="hk-panel">
+        <p class="hk-kicker">Full time</p>
+        <h2 class="hk-h2" id="hk-end-title">&nbsp;</h2>
+        <p class="hk-final" id="hk-end-score"></p>
+        <table class="hk-stats" id="hk-end-stats"></table>
+        <button class="hk-button hk-button--primary" id="hk-rematch" type="button">Rematch</button>
+        <button class="hk-button" id="hk-menu-btn" type="button">Menu</button>
+      </div>
+    </section>
+  </main>
+
+  <noscript><p class="hk-noscript">Adam's Hockey needs JavaScript.</p></noscript>
+  <script src="hockey.js"></script>
+</body>
+
+</html>
