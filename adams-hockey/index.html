@@ -18,6 +18,7 @@
 </head>
 
 <body class="hk" data-screen="menu">
+  <div class="hk-bg" aria-hidden="true"><i></i></div>
   <header class="hk-hud">
     <a class="hk-back" href="../" aria-label="Back to Ad Hoc Gaming">&lsaquo;<span> AHG</span></a>
 
@@ -42,7 +43,7 @@
   <main class="hk-stage" id="hk-stage">
     <div class="hk-field" id="hk-field">
       <canvas id="hk-canvas" aria-label="Hockey rink"></canvas>
-      <div class="hk-msg" id="hk-msg" aria-live="polite"><span></span></div>
+      <div class="hk-msg" id="hk-msg" aria-live="polite"><i class="hk-band"></i><span></span></div>
     </div>
 
     <!-- on-screen controls: shown on touch devices only -->
@@ -62,7 +63,7 @@
     <section class="hk-overlay is-open" id="hk-menu" aria-labelledby="hk-menu-title">
       <div class="hk-panel">
         <p class="hk-kicker">3-on-3 arcade hockey</p>
-        <h1 class="hk-title" id="hk-menu-title">Adam's Hockey</h1>
+        <h1 class="hk-title" id="hk-menu-title" aria-label="Adam's Hockey"><span class="hk-word" aria-hidden="true"><i class="c0" style="--i:0">A</i><i class="c1" style="--i:1">d</i><i class="c2" style="--i:2">a</i><i class="c0" style="--i:3">m</i><i class="c1" style="--i:4">'</i><i class="c2" style="--i:5">s</i></span><span class="hk-word" aria-hidden="true"><i class="c0" style="--i:6">H</i><i class="c1" style="--i:7">o</i><i class="c2" style="--i:8">c</i><i class="c0" style="--i:9">k</i><i class="c1" style="--i:10">e</i><i class="c2" style="--i:11">y</i></span></h1>
 
         <div class="hk-field-group">
           <span class="hk-label" id="hk-diff-label">CPU level</span>
